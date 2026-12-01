@@ -1,0 +1,2925 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Goods Archive</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f7f7f8;
+    --card: #ffffff;
+    --border: #dcdce2;
+    --text: #1c1c1e;
+    --sub: #6e6e73;
+    --accent: #3a3a3c;
+    --accent-text: #ffffff;
+    --price-color: #525257;
+    --hover: #efefef;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    --editor-w: 375px;
+  }
+  [data-theme="pink"] {
+    --bg: #fdf6f8;
+    --surface: #f7ebef;
+    --card: #ffffff;
+    --border: #e4c6d0;
+    --text: #3a2a30;
+    --sub: #8a6f78;
+    --accent: #c9899d;
+    --accent-text: #ffffff;
+    --price-color: #9e6275;
+    --hover: #f3e2e8;
+    --shadow: 0 8px 24px rgba(120, 70, 88, 0.1);
+  }
+  [data-theme="green"] {
+    --bg: #f2f6f3;
+    --surface: #e7eee9;
+    --card: #fafcfa;
+    --border: #c5d6ca;
+    --text: #26332a;
+    --sub: #637568;
+    --accent: #6c8f76;
+    --accent-text: #ffffff;
+    --price-color: #53735c;
+    --hover: #dde7e0;
+    --shadow: 0 8px 24px rgba(50, 75, 58, 0.1);
+  }
+  [data-theme="dark"] {
+    --bg: #161618;
+    --surface: #202023;
+    --card: #242428;
+    --border: #3c3c44;
+    --text: #f2f2f5;
+    --sub: #9a9aa2;
+    --accent: #5e5ce6;
+    --accent-text: #ffffff;
+    --price-color: #a8a6f0;
+    --hover: #2e2e34;
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+    min-height: 100vh;
+    padding-right: var(--editor-w);
+    padding-bottom: 90px;
+    transition: background 0.2s, color 0.2s, padding-right 0.2s;
+  }
+  body.editor-closed { padding-right: 0; }
+
+  button, input, select {
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    outline: none;
+  }
+  button { cursor: pointer; background: var(--surface); font-weight: 500; }
+  button:hover { background: var(--hover); }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button.primary:hover { opacity: 0.9; }
+  button.danger { color: #d9383a; border-color: #e5b5b6; }
+  input:focus, select:focus { border-color: var(--accent); }
+
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .theme-wrap { position: relative; }
+  #btnTheme {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .theme-menu {
+    position: absolute;
+    top: 38px;
+    left: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    padding: 4px;
+    display: none;
+    flex-direction: column;
+    min-width: 110px;
+    z-index: 60;
+  }
+  .theme-menu.open { display: flex; }
+  .theme-menu button {
+    border: none;
+    background: transparent;
+    text-align: left;
+    padding: 7px 10px;
+  }
+  .theme-menu button:hover { background: var(--hover); }
+
+  .tab-group { display: flex; gap: 4px; }
+  .tab-group button.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+
+  .search-box { flex: 1; min-width: 160px; max-width: 260px; }
+  .header-right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .folder-status {
+    font-size: 12px;
+    color: var(--sub);
+    padding: 0 4px;
+    font-weight: 600;
+  }
+
+  .sub-bar {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .chip.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+  .toggle-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--sub); }
+  .toggle-row label { display: flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; }
+
+  #floatingBatchBar {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    z-index: 65;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    font-size: 13px;
+    user-select: none;
+  }
+  .batch-drag-grip {
+    cursor: move;
+    color: var(--sub);
+    padding: 0 4px;
+    font-weight: 700;
+  }
+
+  main { padding: 16px; }
+  .group-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .ungrouped-divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    color: var(--border);
+    font-size: 13px;
+    font-weight: 600;
+    margin: 28px 0 16px;
+    letter-spacing: 0.04em;
+  }
+  .ungrouped-divider::before,
+  .ungrouped-divider::after {
+    content: "";
+    flex: 1;
+    border-bottom: 1px dashed var(--border);
+  }
+  .ungrouped-divider span { padding: 0 14px; color: var(--border); }
+
+  .card {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .card.selected {
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .card.drag-over { border: 2px dashed var(--accent); opacity: 0.7; }
+
+  .card-check {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 5;
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+  }
+  .card-view-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 5;
+    padding: 3px 7px;
+    font-size: 11px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+  }
+  .card-view-btn:hover { background: rgba(0, 0, 0, 0.8); }
+
+  .thumb {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    color: var(--sub);
+    font-size: 11px;
+    text-align: center;
+    padding: 6px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+    transform-origin: center center;
+  }
+
+  .card-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+    flex: 1;
+    margin-top: auto;
+  }
+  .card-slot-title {
+    min-height: 19px;
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--text);
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.35;
+  }
+  .card-slot-jp {
+    min-height: 17px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    opacity: 0.88;
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.35;
+  }
+  .card-slot-price {
+    min-height: 19px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--price-color);
+    margin-top: 2px;
+    margin-bottom: 2px;
+    white-space: normal;
+    word-break: break-word;
+  }
+  .card-sub { font-size: 12px; color: var(--sub); white-space: normal; word-break: break-word; }
+  .card-meta-row {
+    min-height: 23px;
+    padding: 3px 7px;
+    background: var(--surface);
+    border-radius: 5px;
+    font-size: 11.5px;
+    color: var(--sub);
+    white-space: normal;
+    word-break: break-word;
+    display: flex;
+    align-items: center;
+  }
+
+  #rightEditorPane {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: var(--editor-w);
+    height: 100vh;
+    background: var(--card);
+    border-left: 1px solid var(--border);
+    z-index: 55;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform 0.2s;
+  }
+  body.editor-closed #rightEditorPane { transform: translateX(100%); }
+  #btnReopenEditor {
+    position: fixed;
+    right: 16px;
+    bottom: 20px;
+    z-index: 66;
+    display: none;
+    box-shadow: var(--shadow);
+  }
+  body.editor-closed #btnReopenEditor {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .editor-header {
+    padding: 12px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .auto-save-badge {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    margin-left: 6px;
+  }
+  .editor-body {
+    padding: 12px 14px 40px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    flex: 1;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--sub); }
+  .multi-chip-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+  .multi-chip-box .chip { padding: 3px 8px; font-size: 11px; }
+
+  .drop-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    padding: 12px 10px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--sub);
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .drop-zone.dragover { border-color: var(--accent); background: var(--hover); }
+  .img-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .img-chip {
+    position: relative;
+    width: 66px;
+    height: 66px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #ffffff;
+  }
+  .img-chip img { width: 100%; height: 100%; object-fit: cover; }
+  .img-chip .img-sel-chk {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+    z-index: 2;
+  }
+  .img-chip .img-rm-btn {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    padding: 0 4px;
+    font-size: 10px;
+    background: rgba(0,0,0,0.65);
+    color: #fff;
+    border: none;
+    border-radius: 3px;
+    z-index: 2;
+  }
+  .img-chip .img-crop-btn {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    right: 2px;
+    padding: 1px 0;
+    font-size: 10px;
+    background: rgba(0,0,0,0.68);
+    color: #fff;
+    border: none;
+    border-radius: 3px;
+    text-align: center;
+    z-index: 2;
+  }
+
+  .inline-crop-box {
+    border: 1px solid var(--accent);
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 10px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .inline-crop-box.open { display: flex; }
+  .inline-crop-head {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .crop-stage {
+    width: 240px;
+    height: 240px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    user-select: none;
+  }
+  .crop-stage:active { cursor: grabbing; }
+  .crop-stage img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    transform-origin: center center;
+  }
+  .crop-controls {
+    width: 100%;
+    max-width: 260px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .crop-controls input[type="range"] { flex: 1; padding: 0; }
+  .crop-scale-num {
+    min-width: 44px;
+    text-align: right;
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 12px;
+  }
+
+  .lineup-select-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    max-height: 120px;
+    overflow-y: auto;
+  }
+  .lineup-pick-card {
+    width: 54px;
+    height: 54px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    background: #ffffff;
+    cursor: pointer;
+  }
+  .lineup-pick-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .lineup-pick-card.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+
+  .related-picker-list {
+    max-height: 105px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .related-option-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 5px;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .related-option-row:hover { background: var(--hover); }
+  .related-option-row img {
+    width: 24px;
+    height: 24px;
+    object-fit: cover;
+    border-radius: 3px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+  }
+
+  .linked-photo-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .linked-photo-card {
+    position: relative;
+    width: 60px;
+    text-align: center;
+    font-size: 10px;
+    cursor: pointer;
+  }
+  .linked-photo-card img {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    display: block;
+  }
+  .linked-photo-card .rm-rel-btn {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    padding: 0 3px;
+    font-size: 10px;
+    background: rgba(0,0,0,0.65);
+    color: #fff;
+    border: none;
+    border-radius: 3px;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 90;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    max-width: 780px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  .detail-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 680px) { .detail-layout { grid-template-columns: 1fr; } }
+  .detail-img-box {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #ffffff;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+  }
+  .detail-img-box img { width: 100%; height: 100%; object-fit: contain; }
+  .num-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; justify-content: center; }
+  .num-btns button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .detail-nav { display: flex; justify-content: space-between; margin-top: 12px; }
+  .detail-info { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+  .detail-row { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+  .detail-row span:first-child { color: var(--sub); flex-shrink: 0; }
+  .detail-row strong { text-align: right; word-break: break-word; }
+
+  .related-grid { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0; }
+  .related-item { width: 72px; flex-shrink: 0; cursor: pointer; text-align: center; font-size: 11px; }
+  .related-item img {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    display: block;
+    margin-bottom: 3px;
+  }
+
+  .mgr-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .mgr-tabs button.active { background: var(--accent); color: var(--accent-text); }
+  .mgr-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .mgr-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .mgr-item input { flex: 1; padding: 4px 8px; }
+  .mgr-group-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
+    object-fit: cover;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--sub); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="theme-wrap">
+    <button id="btnTheme" type="button" title="테마">☀</button>
+    <div id="themeMenu" class="theme-menu">
+      <button type="button" data-theme-val="default">기본</button>
+      <button type="button" data-theme-val="pink">분홍</button>
+      <button type="button" data-theme-val="green">초록</button>
+      <button type="button" data-theme-val="dark">다크 모드</button>
+    </div>
+  </div>
+
+  <div class="tab-group">
+    <button type="button" id="tabAll" class="active">전체</button>
+    <button type="button" id="tabGroup">그룹별</button>
+  </div>
+
+  <input type="text" id="searchInput" class="search-box" placeholder="한국어 / 日本語 검색">
+
+  <select id="sortSelect">
+    <option value="custom">사용자 지정순</option>
+    <option value="newest">최신순</option>
+    <option value="oldest">오래된 순</option>
+    <option value="name">이름순</option>
+  </select>
+
+  <div class="header-right">
+    <button type="button" id="btnOpenMgr">캐릭터 · 유형 · 그룹 · 라인업 · 구분 관리</button>
+    <button type="button" id="btnFolder">폴더 추가 연결</button>
+    <span id="folderStatus" class="folder-status"></span>
+    <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
+    <button type="button" id="btnImportJson">JSON 불러오기</button>
+    <input type="file" id="jsonInput" accept=".json" hidden>
+    <select id="exportModeSelect" title="JSON 내보내기 방식">
+      <option value="path" selected>JSON에 경로만 저장(가벼움)</option>
+      <option value="embed">JSON에 사진 포함(안 깨짐)</option>
+    </select>
+    <button type="button" id="btnExportJson" class="primary">JSON 내보내기</button>
+  </div>
+</header>
+
+<div class="sub-bar">
+  <div class="chip-row" id="charFilterRow"></div>
+  <div class="chip-row" id="typeFilterRow"></div>
+  <div class="toggle-row">
+    <label><input type="checkbox" data-vis="nameKo" checked> 한국어명</label>
+    <label><input type="checkbox" data-vis="nameJp" checked> 일본어명</label>
+    <label><input type="checkbox" data-vis="character" checked> 캐릭터</label>
+    <label><input type="checkbox" data-vis="type" checked> 유형</label>
+    <label><input type="checkbox" data-vis="price" checked> 가격</label>
+    <label><input type="checkbox" data-vis="country" checked> 국가</label>
+  </div>
+</div>
+
+<div id="floatingBatchBar">
+  <span class="batch-drag-grip" id="batchDragHandle" title="드래그 이동">⋮⋮</span>
+  <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+    <input type="checkbox" id="chkSelectAll"> 전체선택
+  </label>
+  <span id="selectedCount" style="color:var(--sub);">0개 선택됨</span>
+  <button type="button" id="btnBatchDelete" class="danger">선택 삭제</button>
+</div>
+
+<button type="button" id="btnReopenEditor" class="primary">+ 등록 / 수정 열기</button>
+
+<main>
+  <div id="groupNav" class="group-nav" style="display:none;">
+    <button type="button" id="btnBackGroups">← 그룹 목록</button>
+    <strong id="currentGroupTitle"></strong>
+  </div>
+  <div id="gridContainer" class="grid"></div>
+  <div id="ungroupedSection" style="display:none;">
+    <div class="ungrouped-divider"><span>그룹 없음</span></div>
+    <div id="ungroupedGrid" class="grid"></div>
+  </div>
+  <div id="emptyState" class="empty-state" style="display:none;">등록된 항목이 없습니다.</div>
+</main>
+
+<aside id="rightEditorPane">
+  <div class="editor-header">
+    <div>
+      <span id="editorTitle">새 물품 등록</span>
+      <span id="autoSaveBadge" class="auto-save-badge"></span>
+    </div>
+    <div style="display:flex;gap:4px;">
+      <button type="button" id="btnResetForm" style="padding:2px 7px;font-size:11px;">새 물품</button>
+      <button type="button" id="btnCloseRightEditor" style="padding:2px 7px;font-size:11px;">✕</button>
+    </div>
+  </div>
+
+  <div class="editor-body" id="editorFormBody">
+    <div class="field">
+      <label id="dropLabel">사진 추가 (여러 장 드래그하면 각각 바로 등록됨)</label>
+      <div id="imgDropZone" class="drop-zone">여기에 사진 드래그 또는 클릭해서 선택</div>
+      <input type="file" id="itemImgInput" accept="image/*" multiple hidden>
+      <div id="editorImgList" class="img-list"></div>
+
+      <div id="inlineCropBox" class="inline-crop-box">
+        <div class="inline-crop-head">
+          <span id="cropBoxTitle">사진 크기 · 위치 조절</span>
+          <button type="button" id="btnCloseInlineCrop" style="padding:1px 6px;font-size:11px;">✕</button>
+        </div>
+        <div class="crop-stage" id="cropStage">
+          <img id="cropPreviewImg" src="" alt="">
+        </div>
+        <div class="crop-controls">
+          <span>축소</span>
+          <input type="range" id="cropZoomRange" min="0.4" max="2.5" step="0.01" value="1">
+          <span>확대</span>
+          <span class="crop-scale-num" id="cropScaleDisplay">100%</span>
+        </div>
+        <div style="display:flex;gap:6px;width:100%;max-width:260px;">
+          <button type="button" id="btnCropReset" style="font-size:11px;">가운데 초기화</button>
+          <button type="button" id="btnCropApply" class="primary" style="flex:1;font-size:11px;">적용</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>라인업 사진 선택 (관리창에서 등록 후 선택)</label>
+      <div id="inLineupPickerBox" class="lineup-select-grid"></div>
+    </div>
+
+    <div class="field">
+      <label>한국어명</label>
+      <input type="text" id="inNameKo">
+    </div>
+
+    <div class="field">
+      <label>일본어명</label>
+      <input type="text" id="inNameJp">
+    </div>
+
+    <div class="field">
+      <label>캐릭터 (중복 선택 가능)</label>
+      <div id="inCharBox" class="multi-chip-box"></div>
+    </div>
+
+    <div class="field">
+      <label>유형 (중복 선택 가능)</label>
+      <div id="inTypeBox" class="multi-chip-box"></div>
+    </div>
+
+    <div class="field">
+      <label>국가</label>
+      <div id="inCountryBox" class="multi-chip-box">
+        <span class="chip" data-draft-country="KR">KR</span>
+        <span class="chip" data-draft-country="JP">JP</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>그룹</label>
+      <select id="inGroup"></select>
+    </div>
+
+    <div class="field">
+      <label>구분 선택 (쿠지·프라이즈 선택 시 1회 가격 입력 가능, 생략 가능)</label>
+      <div id="inSpecialTypeBox" class="multi-chip-box"></div>
+    </div>
+
+    <div class="field">
+      <label id="priceLabel">가격 / 1회 가격 (원)</label>
+      <input type="text" id="inPrice" inputmode="numeric">
+    </div>
+
+    <div class="field">
+      <label>크기 (숫자 입력 시 mm 자동 부착 · 예: 80x50 → 80x50mm)</label>
+      <input type="text" id="inSize">
+    </div>
+
+    <div class="field">
+      <label>발매일 (예: 260315 → 2026년 03월 15일)</label>
+      <input type="text" id="inDate">
+    </div>
+
+    <div class="field">
+      <label>관련 상품 (여러 개 선택 가능)</label>
+      <input type="text" id="relatedSearchInput" placeholder="관련 상품 검색">
+      <div id="relatedPickerList" class="related-picker-list"></div>
+      <button type="button" id="btnAddRelated">선택한 관련 상품 추가</button>
+      <div id="linkedList" class="linked-photo-list"></div>
+    </div>
+
+    <div style="display:flex;gap:6px;margin-top:4px;">
+      <button type="button" id="btnSaveItem" class="primary" style="flex:1;">등록하기 (Enter)</button>
+      <button type="button" id="btnDeleteItem" class="danger" style="display:none;">삭제</button>
+    </div>
+  </div>
+
+  <div class="editor-body" id="batchEditorBody" style="display:none;">
+    <div style="font-size:12px;color:var(--sub);padding:6px 8px;background:var(--surface);border-radius:6px;">
+      선택한 <strong id="batchTargetCount">0</strong>개 물품에 자동 일괄 적용됩니다.
+    </div>
+
+    <div class="field">
+      <label>한국어명 (입력 시 실시간 일괄 적용)</label>
+      <input type="text" id="batchNameKo">
+    </div>
+
+    <div class="field">
+      <label>일본어명 (입력 시 실시간 일괄 적용)</label>
+      <input type="text" id="batchNameJp">
+    </div>
+
+    <div class="field">
+      <label>캐릭터 중복 선택 (선택 시 실시간 일괄 적용)</label>
+      <div id="batchCharBox" class="multi-chip-box"></div>
+    </div>
+
+    <div class="field">
+      <label>유형 중복 선택 (선택 시 실시간 일괄 적용)</label>
+      <div id="batchTypeBox" class="multi-chip-box"></div>
+    </div>
+
+    <div class="field">
+      <label>국가 (선택 시 실시간 일괄 적용)</label>
+      <div id="batchCountryBox" class="multi-chip-box">
+        <span class="chip" data-batch-country="KR">KR</span>
+        <span class="chip" data-batch-country="JP">JP</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>그룹 (선택 시 실시간 일괄 적용)</label>
+      <select id="batchGroup"></select>
+    </div>
+
+    <div class="field">
+      <label>구분 선택 (선택 시 실시간 일괄 적용)</label>
+      <select id="batchSpecial"></select>
+    </div>
+
+    <div class="field">
+      <label id="batchPriceLabel">가격 / 1회 가격 (입력 시 실시간 일괄 적용)</label>
+      <input type="text" id="batchPrice" inputmode="numeric">
+    </div>
+
+    <div class="field">
+      <label>크기 (숫자 입력 시 mm 자동 부착 · 실시간 일괄 적용)</label>
+      <input type="text" id="batchSize">
+    </div>
+
+    <div class="field">
+      <label>발매일 (입력 시 실시간 일괄 적용)</label>
+      <input type="text" id="batchDate">
+    </div>
+
+    <div style="display:flex;gap:6px;margin-top:6px;">
+      <button type="button" id="btnApplyBatch" class="primary" style="flex:1;">적용 완료 · 초기화 (Enter)</button>
+      <button type="button" id="btnCancelBatch">선택 해제</button>
+    </div>
+  </div>
+</aside>
+
+<div id="detailModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="detailTitle">상세 정보</span>
+      <button type="button" id="btnCloseDetail">✕</button>
+    </div>
+    <div class="detail-layout">
+      <div>
+        <div class="detail-img-box" id="detailImgBox"></div>
+        <div class="num-btns" id="detailNumBtns"></div>
+        <div class="detail-nav">
+          <button type="button" id="btnPrevItem">← 이전</button>
+          <button type="button" id="btnDetailToEdit">수정하기</button>
+          <button type="button" id="btnNextItem">다음 →</button>
+        </div>
+      </div>
+      <div class="detail-info" id="detailInfo"></div>
+    </div>
+  </div>
+</div>
+
+<div id="mgrModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <span>캐릭터 · 유형 · 그룹 · 라인업 · 구분 관리</span>
+      <button type="button" id="btnCloseMgr">✕</button>
+    </div>
+    <div class="mgr-tabs">
+      <button type="button" data-mgr-tab="characters" class="active">캐릭터</button>
+      <button type="button" data-mgr-tab="types">유형</button>
+      <button type="button" data-mgr-tab="groups">그룹</button>
+      <button type="button" data-mgr-tab="lineups">라인업 사진</button>
+      <button type="button" data-mgr-tab="specialTypes">구분 표시</button>
+    </div>
+    <div id="mgrAddArea" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;"></div>
+    <div id="mgrList" class="mgr-list"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'goods_archive_v19';
+  const THEME_KEY = 'goods_archive_theme';
+  const NO_GROUP_ID = 'grp_none';
+  const INITIAL_VISIBLE = 120;
+  const SCROLL_STEP = 80;
+
+  const DEFAULT_DATA = {
+    characters: ['아로', '루카', '어린 돼지 왕'],
+    types: ['아크릴', '카드·지류', '수납', '패브릭', '기타'],
+    specialTypes: ['쿠지 상품', '프라이즈 상품', '이벤트'],
+    groups: [],
+    lineups: [],
+    items: []
+  };
+
+  let visibleFields = {
+    nameKo: true,
+    nameJp: true,
+    character: true,
+    type: true,
+    price: true,
+    country: true
+  };
+
+  let state = loadState();
+  let viewMode = 'all';
+  let openedGroupId = null;
+  let filterChar = 'ALL';
+  let filterType = 'ALL';
+  let searchQuery = '';
+  let sortMode = 'custom';
+  let renderedLimit = INITIAL_VISIBLE;
+  let selectedIds = new Set();
+  let lastClickedItemId = null;
+
+  let isBatchMode = false;
+  let batchTargetSnapshotIds = [];
+  let editingItemId = null;
+  let draftImages = [];
+  let draftLineupIds = [];
+  let draftSelectedImgIndices = new Set();
+  let draftImageTransforms = {};
+  let draftCharacters = [];
+  let draftTypes = [];
+  let draftCountry = 'KR';
+  let draftSpecialType = '';
+  let draftRelatedIds = [];
+  let relatedSearchQuery = '';
+  let relatedPickerCheckedIds = new Set();
+
+  let batchSelectedChars = [];
+  let batchSelectedTypes = [];
+  let batchCountry = '';
+
+  let cropTargetSrcs = [];
+  let cropState = { scale: 1, x: 0, y: 0 };
+
+  let detailItemId = null;
+  let detailImgIndex = 0;
+
+  let mgrTab = 'characters';
+  let dragSrcId = null;
+
+  // 여러 폴더에서 연결한 사진을 누적 보관
+  const blobByBasename = new Map();
+  const fileByBasename = new Map();
+  const base64ByBasename = new Map();
+  const base64ToPathMap = new Map();
+  let autoEmbedCounter = 1;
+
+  function safeDecode(str) {
+    try { return decodeURIComponent(str); } catch (e) { return str; }
+  }
+
+  function extractBasenameLower(rawPath) {
+    if (!rawPath) return '';
+    const s = safeDecode(String(rawPath).trim()).replace(/\\/g, '/').split('?')[0];
+    const base = s.split('/').pop() || '';
+    return base.toLowerCase();
+  }
+
+  function normalizeRelativePath(rawPath) {
+    const p = safeDecode(String(rawPath || '').trim()).replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!p) return '';
+    if (p.startsWith('data:image/') || p.startsWith('blob:') || p.startsWith('http://') || p.startsWith('https://')) {
+      return p;
+    }
+    if (p.startsWith('./')) return p;
+    if (p.startsWith('images/')) return './' + p;
+    return './images/' + p;
+  }
+
+  function resolveImgSrc(rawPath) {
+    if (!rawPath) return '';
+    const str = String(rawPath).trim();
+    if (str.startsWith('data:image/') || str.startsWith('blob:') || str.startsWith('http://') || str.startsWith('https://')) {
+      return str;
+    }
+    const base = extractBasenameLower(str);
+    if (base && blobByBasename.has(base)) return blobByBasename.get(base);
+    if (base && base64ByBasename.has(base)) return base64ByBasename.get(base);
+    return normalizeRelativePath(str);
+  }
+
+  function bindImgElement(imgEl, rawPath) {
+    if (!imgEl || !rawPath) return;
+    const primary = resolveImgSrc(rawPath);
+    const fallback = normalizeRelativePath(rawPath);
+    imgEl.style.display = '';
+    const parent = imgEl.parentElement;
+    const oldErr = parent ? parent.querySelector('.missing-img-label') : null;
+    if (oldErr) oldErr.remove();
+
+    let triedFallback = false;
+    imgEl.onerror = () => {
+      if (!triedFallback && fallback && imgEl.getAttribute('src') !== fallback) {
+        triedFallback = true;
+        imgEl.setAttribute('src', fallback);
+        return;
+      }
+      imgEl.style.display = 'none';
+      if (parent && !parent.querySelector('.missing-img-label')) {
+        const span = document.createElement('span');
+        span.className = 'missing-img-label';
+        const fname = safeDecode(String(rawPath)).split('/').pop() || rawPath;
+        span.textContent = `파일 없음: ${fname}`;
+        parent.appendChild(span);
+      }
+    };
+    imgEl.setAttribute('src', primary);
+  }
+
+  function hydrateImagesInContainer(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('img[data-raw-src]').forEach(img => {
+      const raw = img.getAttribute('data-raw-src');
+      if (raw) bindImgElement(img, raw);
+    });
+  }
+
+  function extFromMime(dataUrl) {
+    const m = /^data:image\/([a-zA-Z0-9+.-]+);base64,/.exec(dataUrl);
+    if (!m) return 'webp';
+    const sub = m[1].toLowerCase();
+    if (sub === 'jpeg') return 'jpg';
+    if (sub === 'svg+xml') return 'svg';
+    return sub;
+  }
+
+  function convertDataUrlToCleanPath(src, hintName = '') {
+    if (!src) return '';
+    const str = String(src);
+    if (!str.startsWith('data:image/')) {
+      return normalizeRelativePath(str);
+    }
+    if (base64ToPathMap.has(str)) {
+      return base64ToPathMap.get(str);
+    }
+    const ext = extFromMime(str);
+    const safeHint = String(hintName || '')
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .replace(/\s+/g, '_')
+      .slice(0, 32);
+    const fileName = safeHint
+      ? `${safeHint}_${autoEmbedCounter++}.${ext}`
+      : `img_${Date.now()}_${autoEmbedCounter++}.${ext}`;
+    const relPath = `./images/${fileName}`;
+
+    base64ToPathMap.set(str, relPath);
+    base64ByBasename.set(fileName.toLowerCase(), str);
+    return relPath;
+  }
+
+  function normalizeItemTypes(it) {
+    if (Array.isArray(it.types)) return it.types;
+    if (it.type) return [it.type];
+    return [];
+  }
+
+  function normalizeItemCharacters(it) {
+    if (Array.isArray(it.characters)) return it.characters;
+    if (it.character) return [it.character];
+    return [];
+  }
+
+  function normalizeSingleCountry(it) {
+    if (it.country === 'JP' || it.country === '일본') return 'JP';
+    if (it.country === 'KR' || it.country === '한국') return 'KR';
+    if (Array.isArray(it.countries) && it.countries.length > 0) {
+      return (it.countries.includes('JP') || it.countries.includes('일본')) ? 'JP' : 'KR';
+    }
+    return 'KR';
+  }
+
+  function formatSizeWithMm(rawVal) {
+    const s = String(rawVal || '').trim();
+    if (!s) return '';
+    if (/mm\s*$/i.test(s)) return s;
+    const cleaned = s.replace(/\s+/g, 'x').replace(/\*/g, 'x').replace(/×/g, 'x');
+    if (/\d/.test(cleaned)) return `${cleaned}mm`;
+    return s;
+  }
+
+  function sanitizeParsedData(parsed) {
+    const specialTypes = Array.isArray(parsed.specialTypes) && parsed.specialTypes.length > 0
+      ? [...parsed.specialTypes]
+      : [...DEFAULT_DATA.specialTypes];
+
+    const groups = Array.isArray(parsed.groups)
+      ? parsed.groups.filter(g => g.id !== NO_GROUP_ID).map(g => ({
+          ...g,
+          image: convertDataUrlToCleanPath(g.image, g.name || 'group')
+        }))
+      : [];
+
+    const lineups = Array.isArray(parsed.lineups)
+      ? parsed.lineups.map((lu, idx) => ({
+          ...lu,
+          image: convertDataUrlToCleanPath(lu.image, `lineup_${idx + 1}`)
+        }))
+      : [];
+
+    const items = Array.isArray(parsed.items)
+      ? parsed.items.map((it, idx) => {
+          const hint = it.nameKo || it.nameJp || `item_${idx + 1}`;
+          const cleanImages = (it.images || []).map((img, iIdx) =>
+            convertDataUrlToCleanPath(img, `${hint}_${iIdx + 1}`)
+          );
+          const cleanTransforms = {};
+          Object.entries(it.imageTransforms || {}).forEach(([k, v]) => {
+            const cleanKey = convertDataUrlToCleanPath(k, hint);
+            cleanTransforms[cleanKey] = v;
+          });
+          return {
+            ...it,
+            groupId: (it.groupId === NO_GROUP_ID || !it.groupId) ? '' : it.groupId,
+            characters: normalizeItemCharacters(it),
+            types: normalizeItemTypes(it),
+            country: normalizeSingleCountry(it),
+            size: it.size || '',
+            lineupIds: Array.isArray(it.lineupIds) ? it.lineupIds : [],
+            specialType: it.specialType || '',
+            images: cleanImages,
+            imageTransforms: cleanTransforms
+          };
+        })
+      : [];
+
+    return {
+      characters: Array.isArray(parsed.characters) ? [...parsed.characters] : [...DEFAULT_DATA.characters],
+      types: Array.isArray(parsed.types) ? [...parsed.types] : [...DEFAULT_DATA.types],
+      specialTypes,
+      groups,
+      lineups,
+      items
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) ||
+                  localStorage.getItem('goods_archive_v18') ||
+                  localStorage.getItem('goods_archive_v17') ||
+                  localStorage.getItem('goods_archive_v16') ||
+                  localStorage.getItem('goods_archive_v15') ||
+                  localStorage.getItem('goods_archive_v14') ||
+                  localStorage.getItem('goods_archive_v13') ||
+                  localStorage.getItem('goods_archive_v12') ||
+                  localStorage.getItem('goods_archive_v11') ||
+                  localStorage.getItem('goods_archive_v10');
+      if (raw) return sanitizeParsedData(JSON.parse(raw));
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_DATA));
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  async function tryLoadExternalJson() {
+    try {
+      const res = await fetch('./goods_archive.json', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.items) && state.items.length === 0) {
+          applyImportedData(data);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function applyImportedData(parsed) {
+    state = sanitizeParsedData(parsed);
+    saveState();
+    renderedLimit = INITIAL_VISIBLE;
+    openNewForm(false);
+    renderAll();
+    updateFolderStatusLabel();
+  }
+
+  function applyTheme(t) {
+    if (t === 'default') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+    localStorage.setItem(THEME_KEY, t);
+  }
+  applyTheme(localStorage.getItem(THEME_KEY) || 'default');
+
+  document.getElementById('btnTheme').addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('themeMenu').classList.toggle('open');
+  });
+  document.getElementById('themeMenu').addEventListener('click', (e) => {
+    const val = e.target.dataset.themeVal;
+    if (val) {
+      applyTheme(val);
+      document.getElementById('themeMenu').classList.remove('open');
+    }
+  });
+  document.addEventListener('click', () => {
+    document.getElementById('themeMenu').classList.remove('open');
+  });
+
+  function formatReleaseDate(val) {
+    const s = String(val || '').trim();
+    if (!s) return '';
+    const digits = s.replace(/\D/g, '');
+    if (digits.length === 6) return `20${digits.slice(0,2)}년 ${digits.slice(2,4)}월 ${digits.slice(4,6)}일`;
+    if (digits.length === 4) return `20${digits.slice(0,2)}년 ${digits.slice(2,4)}월`;
+    if (digits.length === 2) return `20${digits}년`;
+    return s;
+  }
+
+  function formatPriceDisplay(item) {
+    const num = Number(String(item.price || '').replace(/[^\d]/g, ''));
+    const country = normalizeSingleCountry(item);
+    const unit = country === 'JP' ? '円' : '원';
+    const pricePart = num ? `${num.toLocaleString()}${unit}` : '';
+    if (item.specialType) return pricePart ? `${item.specialType} · ${pricePart}` : item.specialType;
+    return pricePart;
+  }
+
+  function updatePriceUnitLabel() {
+    document.getElementById('priceLabel').textContent =
+      draftCountry === 'JP' ? '가격 / 1회 가격 (円)' : '가격 / 1회 가격 (원)';
+    document.getElementById('batchPriceLabel').textContent =
+      batchCountry === 'JP' ? '가격 / 1회 가격 (円 · 실시간 반영)' : '가격 / 1회 가격 (원 · 실시간 반영)';
+  }
+
+  function registerLocalFile(file) {
+    const base = String(file.name || '').toLowerCase();
+    const url = URL.createObjectURL(file);
+    if (base) {
+      blobByBasename.set(base, url);
+      fileByBasename.set(base, file);
+    }
+    return `./images/${file.name}`;
+  }
+
+  function getImgStyleAttr(transformsMap, src, isDetail = false) {
+    const tr = transformsMap && transformsMap[src];
+    if (!tr || (tr.scale === 1 && !tr.x && !tr.y)) return '';
+    const fitMode = tr.scale < 1 ? 'object-fit:contain;' : '';
+    const ratio = isDetail ? 1.15 : 0.65;
+    const tx = (tr.x || 0) * ratio;
+    const ty = (tr.y || 0) * ratio;
+    return `style="${fitMode}transform:translate(${tx}px, ${ty}px) scale(${tr.scale});"`;
+  }
+
+  function applyFiltersAndSort(sourceList) {
+    let list = [...sourceList];
+    if (filterChar !== 'ALL') list = list.filter(it => normalizeItemCharacters(it).includes(filterChar));
+    if (filterType !== 'ALL') list = list.filter(it => normalizeItemTypes(it).includes(filterType));
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      list = list.filter(it =>
+        (it.nameKo || '').toLowerCase().includes(q) ||
+        (it.nameJp || '').toLowerCase().includes(q)
+      );
+    }
+    if (sortMode === 'newest') {
+      list.sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || '') || b.createdAt - a.createdAt);
+    } else if (sortMode === 'oldest') {
+      list.sort((a, b) => (a.releaseDate || '').localeCompare(b.releaseDate || '') || a.createdAt - b.createdAt);
+    } else if (sortMode === 'name') {
+      list.sort((a, b) => (a.nameKo || a.nameJp || '').localeCompare(b.nameKo || b.nameJp || '', 'ko'));
+    }
+    return list;
+  }
+
+  function getFilteredItems() {
+    if (viewMode === 'group' && openedGroupId) {
+      return applyFiltersAndSort(state.items.filter(it => it.groupId === openedGroupId));
+    }
+    if (viewMode === 'group' && !openedGroupId) {
+      return applyFiltersAndSort(state.items.filter(it => !it.groupId));
+    }
+    return applyFiltersAndSort(state.items);
+  }
+
+  function renderFilters() {
+    document.getElementById('charFilterRow').innerHTML =
+      `<span class="chip ${filterChar === 'ALL' ? 'active' : ''}" data-char="ALL">전체 캐릭터</span>` +
+      state.characters.map(c => `<span class="chip ${filterChar === c ? 'active' : ''}" data-char="${esc(c)}">${esc(c)}</span>`).join('');
+
+    document.getElementById('typeFilterRow').innerHTML =
+      `<span class="chip ${filterType === 'ALL' ? 'active' : ''}" data-type="ALL">전체 유형</span>` +
+      state.types.map(t => `<span class="chip ${filterType === t ? 'active' : ''}" data-type="${esc(t)}">${esc(t)}</span>`).join('');
+  }
+
+  function renderMultiChipBoxes() {
+    document.getElementById('inCharBox').innerHTML = state.characters.map(c =>
+      `<span class="chip ${draftCharacters.includes(c) ? 'active' : ''}" data-draft-char="${esc(c)}">${esc(c)}</span>`
+    ).join('');
+    document.getElementById('inTypeBox').innerHTML = state.types.map(t =>
+      `<span class="chip ${draftTypes.includes(t) ? 'active' : ''}" data-draft-type="${esc(t)}">${esc(t)}</span>`
+    ).join('');
+    document.querySelectorAll('#inCountryBox .chip').forEach(ch => {
+      ch.classList.toggle('active', ch.dataset.draftCountry === draftCountry);
+    });
+    document.getElementById('batchCharBox').innerHTML = state.characters.map(c =>
+      `<span class="chip ${batchSelectedChars.includes(c) ? 'active' : ''}" data-batch-char="${esc(c)}">${esc(c)}</span>`
+    ).join('');
+    document.getElementById('batchTypeBox').innerHTML = state.types.map(t =>
+      `<span class="chip ${batchSelectedTypes.includes(t) ? 'active' : ''}" data-batch-type="${esc(t)}">${esc(t)}</span>`
+    ).join('');
+    document.querySelectorAll('#batchCountryBox .chip').forEach(ch => {
+      ch.classList.toggle('active', ch.dataset.batchCountry === batchCountry);
+    });
+    updatePriceUnitLabel();
+  }
+
+  function renderLineupPickerBox() {
+    const box = document.getElementById('inLineupPickerBox');
+    if (!state.lineups || state.lineups.length === 0) {
+      box.innerHTML = '<span style="font-size:11px;color:var(--sub);">관리창에서 등록된 라인업 사진이 없습니다.</span>';
+      return;
+    }
+    box.innerHTML = state.lineups.map(lu => {
+      const active = draftLineupIds.includes(lu.id) ? 'active' : '';
+      return `
+        <div class="lineup-pick-card ${active}" data-pick-lineup="${esc(lu.id)}">
+          <img data-raw-src="${esc(lu.image)}" alt="">
+        </div>
+      `;
+    }).join('');
+    hydrateImagesInContainer(box);
+  }
+
+  function renderSpecialTypeBox() {
+    const list = state.specialTypes || [];
+    if (draftSpecialType && !list.includes(draftSpecialType)) draftSpecialType = '';
+    document.getElementById('inSpecialTypeBox').innerHTML = list.map(sp =>
+      `<span class="chip ${draftSpecialType === sp ? 'active' : ''}" data-special="${esc(sp)}">${esc(sp)}</span>`
+    ).join('');
+
+    const batchSel = document.getElementById('batchSpecial');
+    const prevVal = batchSel.value;
+    batchSel.innerHTML =
+      '<option value="__KEEP__">변경 안 함</option>' +
+      '<option value="">구분 해제</option>' +
+      list.map(sp => `<option value="${esc(sp)}">${esc(sp)}</option>`).join('');
+    batchSel.value = (prevVal === '__KEEP__' || prevVal === '' || list.includes(prevVal)) ? prevVal : '__KEEP__';
+
+    document.getElementById('inPrice').disabled = false;
+    document.getElementById('inPrice').placeholder = draftSpecialType ? '1회 가격 (선택)' : '';
+  }
+
+  function renderSelectOptions() {
+    const prevGrp = document.getElementById('inGroup').value;
+    const groupOpts = state.groups.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+    document.getElementById('inGroup').innerHTML = '<option value="">그룹 없음</option>' + groupOpts;
+    if (prevGrp && Array.from(document.getElementById('inGroup').options).some(o => o.value === prevGrp)) {
+      document.getElementById('inGroup').value = prevGrp;
+    }
+    document.getElementById('batchGroup').innerHTML =
+      '<option value="__KEEP__">변경 안 함</option><option value="">그룹 없음</option>' + groupOpts;
+
+    renderRelatedPickerList();
+    renderLinkedList();
+  }
+
+  function renderRelatedPickerList() {
+    const picker = document.getElementById('relatedPickerList');
+    const q = relatedSearchQuery.trim().toLowerCase();
+    const candidates = state.items.filter(it => {
+      if (it.id === editingItemId || draftRelatedIds.includes(it.id)) return false;
+      if (!q) return true;
+      const chars = normalizeItemCharacters(it).join(' ').toLowerCase();
+      return (it.nameKo || '').toLowerCase().includes(q) ||
+             (it.nameJp || '').toLowerCase().includes(q) ||
+             chars.includes(q);
+    });
+    if (candidates.length === 0) {
+      picker.innerHTML = '<div style="padding:6px;color:var(--sub);font-size:11px;">선택 가능한 관련 상품이 없습니다.</div>';
+      return;
+    }
+    picker.innerHTML = candidates.slice(0, 50).map(it => {
+      const firstImg = it.images && it.images[0] ? it.images[0] : '';
+      const chars = normalizeItemCharacters(it).join(', ');
+      const checked = relatedPickerCheckedIds.has(it.id) ? 'checked' : '';
+      return `
+        <label class="related-option-row">
+          <input type="checkbox" data-rel-pick="${esc(it.id)}" ${checked}>
+          ${firstImg ? `<img data-raw-src="${esc(firstImg)}" alt="">` : '<div style="width:24px;height:24px;background:var(--card);border:1px solid var(--border);border-radius:3px;"></div>'}
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.nameKo || it.nameJp || '')}${chars ? ` (${esc(chars)})` : ''}</span>
+        </label>
+      `;
+    }).join('');
+    hydrateImagesInContainer(picker);
+  }
+
+  function buildItemCardHtml(it) {
+    const firstImg = it.images && it.images[0] ? it.images[0] : '';
+    const imgStyle = firstImg ? getImgStyleAttr(it.imageTransforms, firstImg, false) : '';
+    const isSel = selectedIds.has(it.id);
+    const priceText = formatPriceDisplay(it);
+    const itemChars = normalizeItemCharacters(it);
+    const itemTypes = normalizeItemTypes(it);
+    const countryCode = normalizeSingleCountry(it);
+
+    return `
+      <div class="card item-card ${isSel ? 'selected' : ''}" data-id="${esc(it.id)}" draggable="true">
+        <input type="checkbox" class="card-check" data-check-id="${esc(it.id)}" ${isSel ? 'checked' : ''}>
+        <button type="button" class="card-view-btn" data-view-id="${esc(it.id)}">상세</button>
+        <div class="thumb">
+          ${firstImg ? `<img data-raw-src="${esc(firstImg)}" ${imgStyle} alt="">` : '<span>이미지 없음</span>'}
+        </div>
+        <div class="card-body">
+          ${visibleFields.nameKo ? `<div class="card-slot-title">${esc(it.nameKo || '')}</div>` : ''}
+          ${visibleFields.nameJp ? `<div class="card-slot-jp">${esc(it.nameJp || '')}</div>` : ''}
+          ${visibleFields.price ? `<div class="card-slot-price">${esc(priceText)}</div>` : ''}
+          ${visibleFields.character ? `<div class="card-meta-row">${esc(itemChars.length ? itemChars.join(', ') : '')}</div>` : ''}
+          ${visibleFields.type ? `<div class="card-meta-row">${esc(itemTypes.length ? itemTypes.join(', ') : '')}</div>` : ''}
+          ${visibleFields.country ? `<div class="card-meta-row">${esc(countryCode)}</div>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function syncCardSelectionVisuals() {
+    document.querySelectorAll('.item-card').forEach(card => {
+      const id = card.dataset.id;
+      const checked = selectedIds.has(id);
+      card.classList.toggle('selected', checked);
+      const chk = card.querySelector('.card-check');
+      if (chk) chk.checked = checked;
+    });
+    updateSelectedCount();
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('gridContainer');
+    const ungroupedSection = document.getElementById('ungroupedSection');
+    const ungroupedGrid = document.getElementById('ungroupedGrid');
+    const empty = document.getElementById('emptyState');
+    const groupNav = document.getElementById('groupNav');
+
+    ungroupedSection.style.display = 'none';
+    ungroupedGrid.innerHTML = '';
+
+    if (viewMode === 'group' && !openedGroupId) {
+      groupNav.style.display = 'none';
+      const ungroupedItems = applyFiltersAndSort(state.items.filter(it => !it.groupId));
+      updateSelectedCount();
+
+      if (state.groups.length === 0 && ungroupedItems.length === 0) {
+        grid.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+
+      grid.innerHTML = state.groups.map(g => {
+        const count = state.items.filter(it => it.groupId === g.id).length;
+        const firstItem = state.items.find(it => it.groupId === g.id && it.images && it.images[0]);
+        const cover = g.image || (firstItem ? firstItem.images[0] : '');
+        return `
+          <div class="card group-card" data-group-id="${esc(g.id)}">
+            <div class="thumb">
+              ${cover ? `<img data-raw-src="${esc(cover)}" alt="">` : '<span>그룹</span>'}
+            </div>
+            <div class="card-body">
+              <div class="card-slot-title">${esc(g.name)} (${count})</div>
+              <div class="card-sub">${esc(g.date || '')}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      hydrateImagesInContainer(grid);
+
+      if (ungroupedItems.length > 0) {
+        ungroupedSection.style.display = 'block';
+        ungroupedGrid.innerHTML = ungroupedItems.slice(0, renderedLimit).map(buildItemCardHtml).join('');
+        hydrateImagesInContainer(ungroupedGrid);
+      }
+      return;
+    }
+
+    if (viewMode === 'group' && openedGroupId) {
+      const grp = state.groups.find(g => g.id === openedGroupId);
+      groupNav.style.display = 'flex';
+      document.getElementById('currentGroupTitle').textContent = grp ? `${grp.name} ${grp.date ? `(${grp.date})` : ''}` : '';
+    } else {
+      groupNav.style.display = 'none';
+    }
+
+    const items = getFilteredItems();
+    updateSelectedCount();
+    if (items.length === 0) {
+      grid.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    const slice = items.slice(0, renderedLimit);
+    grid.innerHTML = slice.map(buildItemCardHtml).join('');
+    hydrateImagesInContainer(grid);
+  }
+
+  window.addEventListener('scroll', () => {
+    const total = getFilteredItems().length;
+    if (renderedLimit >= total) return;
+    if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 600) {
+      renderedLimit = Math.min(total, renderedLimit + SCROLL_STEP);
+      renderGrid();
+    }
+  }, { passive: true });
+
+  function renderAll() {
+    renderFilters();
+    renderSelectOptions();
+    renderMultiChipBoxes();
+    renderLineupPickerBox();
+    renderSpecialTypeBox();
+    renderGrid();
+  }
+
+  function setEditorOpen(open) {
+    document.body.classList.toggle('editor-closed', !open);
+  }
+
+  function resetBatchInputsOnly() {
+    batchSelectedChars = [];
+    batchSelectedTypes = [];
+    batchCountry = '';
+    document.getElementById('batchNameKo').value = '';
+    document.getElementById('batchNameJp').value = '';
+    document.getElementById('batchPrice').value = '';
+    document.getElementById('batchSize').value = '';
+    document.getElementById('batchDate').value = '';
+    document.getElementById('batchGroup').value = '__KEEP__';
+    document.getElementById('batchSpecial').value = '__KEEP__';
+    renderMultiChipBoxes();
+  }
+
+  function switchPaneToBatchMode() {
+    const targetCount = selectedIds.size;
+    if (targetCount < 2) return;
+    batchTargetSnapshotIds = Array.from(selectedIds);
+    isBatchMode = true;
+    editingItemId = null;
+    setEditorOpen(true);
+    document.getElementById('editorTitle').textContent = '선택 일괄 수정';
+    document.getElementById('autoSaveBadge').textContent = '● 자동 일괄 적용';
+    document.getElementById('batchTargetCount').textContent = targetCount;
+    document.getElementById('editorFormBody').style.display = 'none';
+    document.getElementById('batchEditorBody').style.display = 'flex';
+    document.getElementById('btnResetForm').style.display = 'none';
+    renderSelectOptions();
+    renderSpecialTypeBox();
+    resetBatchInputsOnly();
+  }
+
+  function exitBatchModeAndReset() {
+    isBatchMode = false;
+    batchTargetSnapshotIds = [];
+    selectedIds.clear();
+    lastClickedItemId = null;
+    document.getElementById('chkSelectAll').checked = false;
+    resetBatchInputsOnly();
+    document.getElementById('batchEditorBody').style.display = 'none';
+    document.getElementById('editorFormBody').style.display = 'flex';
+    document.getElementById('btnResetForm').style.display = 'inline-block';
+    openNewForm(false);
+    renderGrid();
+  }
+
+  function autoSyncBatchItems(finalizeFormats = false) {
+    if (!isBatchMode || batchTargetSnapshotIds.length === 0) return;
+    const targetSet = new Set(batchTargetSnapshotIds);
+
+    const nameKo = document.getElementById('batchNameKo').value;
+    const nameJp = document.getElementById('batchNameJp').value;
+    const g = document.getElementById('batchGroup').value;
+    const sp = document.getElementById('batchSpecial').value;
+    const price = document.getElementById('batchPrice').value.replace(/[^\d]/g, '');
+
+    const rawSize = document.getElementById('batchSize').value;
+    const formattedSize = formatSizeWithMm(rawSize);
+    if (finalizeFormats && rawSize.trim()) document.getElementById('batchSize').value = formattedSize;
+
+    const rawDate = document.getElementById('batchDate').value;
+    const date = finalizeFormats ? formatReleaseDate(rawDate) : rawDate;
+    if (finalizeFormats && rawDate.trim()) document.getElementById('batchDate').value = date;
+
+    state.items = state.items.map(it => {
+      if (!targetSet.has(it.id)) return it;
+      const updated = { ...it };
+      if (nameKo.trim()) updated.nameKo = nameKo.trim();
+      if (nameJp.trim()) updated.nameJp = nameJp.trim();
+      if (batchSelectedChars.length > 0) updated.characters = [...batchSelectedChars];
+      if (batchSelectedTypes.length > 0) updated.types = [...batchSelectedTypes];
+      if (batchCountry) updated.country = batchCountry;
+      if (g !== '__KEEP__') updated.groupId = g;
+      if (sp !== '__KEEP__') updated.specialType = sp;
+      if (price) updated.price = price;
+      if (formattedSize) updated.size = formattedSize;
+      if (date.trim()) updated.releaseDate = date.trim();
+      return updated;
+    });
+
+    saveState();
+    renderGrid();
+  }
+
+  function syncSelectionModeWithEditor() {
+    if (selectedIds.size >= 2) switchPaneToBatchMode();
+    else if (selectedIds.size === 1) loadItemToEditor(Array.from(selectedIds)[0]);
+    else if (isBatchMode) {
+      isBatchMode = false;
+      batchTargetSnapshotIds = [];
+      document.getElementById('batchEditorBody').style.display = 'none';
+      document.getElementById('editorFormBody').style.display = 'flex';
+      document.getElementById('btnResetForm').style.display = 'inline-block';
+      openNewForm(false);
+    }
+  }
+
+  function openNewForm(preserveFocus = false) {
+    const activeId = preserveFocus ? document.activeElement?.id : null;
+    isBatchMode = false;
+    batchTargetSnapshotIds = [];
+    document.getElementById('batchEditorBody').style.display = 'none';
+    document.getElementById('editorFormBody').style.display = 'flex';
+    document.getElementById('btnResetForm').style.display = 'inline-block';
+
+    editingItemId = null;
+    draftImages = [];
+    draftLineupIds = [];
+    draftSelectedImgIndices.clear();
+    draftImageTransforms = {};
+    draftCharacters = [];
+    draftTypes = [];
+    draftCountry = 'KR';
+    draftSpecialType = '';
+    draftRelatedIds = [];
+    relatedPickerCheckedIds.clear();
+    closeInlineCrop();
+    document.getElementById('editorTitle').textContent = '새 물품 등록';
+    document.getElementById('autoSaveBadge').textContent = '';
+    document.getElementById('dropLabel').textContent = '사진 추가 (여러 장 드래그하면 각각 바로 등록됨)';
+    document.getElementById('inNameKo').value = '';
+    document.getElementById('inNameJp').value = '';
+    document.getElementById('inPrice').value = '';
+    document.getElementById('inSize').value = '';
+    document.getElementById('inDate').value = '';
+    document.getElementById('inGroup').value = (viewMode === 'group' && openedGroupId) ? openedGroupId : '';
+    document.getElementById('btnSaveItem').style.display = 'inline-block';
+    document.getElementById('btnDeleteItem').style.display = 'none';
+    renderSelectOptions();
+    renderMultiChipBoxes();
+    renderLineupPickerBox();
+    renderSpecialTypeBox();
+    renderDraftImages();
+    renderLinkedList();
+    if (activeId) {
+      const el = document.getElementById(activeId);
+      if (el && !el.disabled) el.focus();
+    }
+  }
+
+  function loadItemToEditor(id) {
+    const it = state.items.find(x => x.id === id);
+    if (!it) return;
+    isBatchMode = false;
+    batchTargetSnapshotIds = [];
+    document.getElementById('batchEditorBody').style.display = 'none';
+    document.getElementById('editorFormBody').style.display = 'flex';
+    document.getElementById('btnResetForm').style.display = 'inline-block';
+    setEditorOpen(true);
+
+    editingItemId = it.id;
+    draftImages = [...(it.images || [])];
+    draftLineupIds = [...(it.lineupIds || [])];
+    draftSelectedImgIndices.clear();
+    draftImageTransforms = JSON.parse(JSON.stringify(it.imageTransforms || {}));
+    draftCharacters = [...normalizeItemCharacters(it)];
+    draftTypes = [...normalizeItemTypes(it)];
+    draftCountry = normalizeSingleCountry(it);
+    draftSpecialType = it.specialType || '';
+    draftRelatedIds = [...(it.relatedIds || [])];
+    relatedPickerCheckedIds.clear();
+    closeInlineCrop();
+    document.getElementById('editorTitle').textContent = '물품 수정';
+    document.getElementById('autoSaveBadge').textContent = '● 자동 저장됨';
+    document.getElementById('dropLabel').textContent = '사진 추가 (클릭 또는 드래그)';
+    document.getElementById('inNameKo').value = it.nameKo || '';
+    document.getElementById('inNameJp').value = it.nameJp || '';
+    renderSelectOptions();
+    document.getElementById('inGroup').value = it.groupId || '';
+    document.getElementById('inPrice').value = it.price || '';
+    document.getElementById('inSize').value = it.size || '';
+    document.getElementById('inDate').value = it.releaseDate || '';
+    document.getElementById('btnSaveItem').style.display = 'none';
+    document.getElementById('btnDeleteItem').style.display = 'inline-block';
+    renderMultiChipBoxes();
+    renderLineupPickerBox();
+    renderSpecialTypeBox();
+    renderDraftImages();
+    renderLinkedList();
+  }
+
+  function autoSyncEditingItem(finalizeFormats = false) {
+    const activeTargetId = editingItemId;
+    if (!activeTargetId || isBatchMode) return;
+    const idx = state.items.findIndex(x => x.id === activeTargetId);
+    if (idx === -1) return;
+
+    const rawDate = document.getElementById('inDate').value;
+    const finalDate = finalizeFormats ? formatReleaseDate(rawDate) : rawDate;
+    if (finalizeFormats) document.getElementById('inDate').value = finalDate;
+
+    const rawSize = document.getElementById('inSize').value;
+    const finalSize = finalizeFormats ? formatSizeWithMm(rawSize) : (rawSize.trim() ? formatSizeWithMm(rawSize) : '');
+    if (finalizeFormats && rawSize.trim()) document.getElementById('inSize').value = finalSize;
+
+    const rawPrice = document.getElementById('inPrice').value.replace(/[^\d]/g, '');
+
+    state.items[idx] = {
+      ...state.items[idx],
+      nameKo: document.getElementById('inNameKo').value.trim(),
+      nameJp: document.getElementById('inNameJp').value.trim(),
+      characters: [...draftCharacters],
+      types: [...draftTypes],
+      country: draftCountry,
+      groupId: document.getElementById('inGroup').value || '',
+      lineupIds: [...draftLineupIds],
+      specialType: draftSpecialType,
+      price: rawPrice,
+      size: finalSize,
+      releaseDate: finalDate,
+      images: [...draftImages],
+      imageTransforms: JSON.parse(JSON.stringify(draftImageTransforms)),
+      relatedIds: [...draftRelatedIds]
+    };
+    syncBidirectionalLinks(activeTargetId, draftRelatedIds);
+    saveState();
+    renderGrid();
+  }
+
+  function renderDraftImages() {
+    const box = document.getElementById('editorImgList');
+    box.innerHTML = draftImages.map((src, idx) => {
+      const styleAttr = getImgStyleAttr(draftImageTransforms, src, false);
+      const checked = draftSelectedImgIndices.has(idx) ? 'checked' : '';
+      return `
+        <div class="img-chip">
+          <input type="checkbox" class="img-sel-chk" data-img-sel="${idx}" ${checked}>
+          <img src="${esc(resolveImgSrc(src))}" ${styleAttr} alt="">
+          <button type="button" class="img-rm-btn" data-rm-img="${idx}">✕</button>
+          <button type="button" class="img-crop-btn" data-crop-idx="${idx}">수정</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderLinkedList() {
+    const box = document.getElementById('linkedList');
+    box.innerHTML = draftRelatedIds.map(rid => {
+      const target = state.items.find(x => x.id === rid);
+      if (!target) return '';
+      const firstImg = target.images && target.images[0] ? target.images[0] : '';
+      const label = target.nameKo || target.nameJp || normalizeItemCharacters(target).join(', ') || '';
+      return `
+        <div class="linked-photo-card" data-open-rel="${esc(target.id)}">
+          ${firstImg ? `<img data-raw-src="${esc(firstImg)}" alt="">` : '<div style="width:60px;height:60px;background:var(--surface);border:1px solid var(--border);border-radius:6px;"></div>'}
+          <button type="button" class="rm-rel-btn" data-rm-rel="${esc(rid)}">✕</button>
+          <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;">${esc(label)}</div>
+        </div>
+      `;
+    }).join('');
+    hydrateImagesInContainer(box);
+  }
+
+  function addFilesAsItems(files) {
+    if (!files.length) return;
+    const defaultGroup = document.getElementById('inGroup').value || '';
+    const defaultDate = formatReleaseDate(document.getElementById('inDate').value);
+    const defaultSize = formatSizeWithMm(document.getElementById('inSize').value);
+
+    files.forEach((f, idx) => {
+      const relPath = registerLocalFile(f);
+      const baseName = f.name.replace(/\.[^/.]+$/, '');
+      state.items.push({
+        id: 'item_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+        nameKo: baseName,
+        nameJp: '',
+        characters: [...draftCharacters],
+        types: [...draftTypes],
+        country: draftCountry,
+        groupId: defaultGroup,
+        lineupIds: [...draftLineupIds],
+        specialType: draftSpecialType,
+        price: '',
+        size: defaultSize,
+        releaseDate: defaultDate,
+        images: [relPath],
+        imageTransforms: {},
+        relatedIds: [],
+        createdAt: Date.now() + idx
+      });
+    });
+    saveState();
+    renderAll();
+    updateFolderStatusLabel();
+  }
+
+  function handleItemFiles(fileList) {
+    const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+    if (!files.length) return;
+
+    if (!editingItemId && files.length > 1) {
+      addFilesAsItems(files);
+      return;
+    }
+
+    files.forEach(f => { draftImages.push(registerLocalFile(f)); });
+    renderDraftImages();
+    autoSyncEditingItem(false);
+    updateFolderStatusLabel();
+  }
+
+  function createNewItemFromForm(keepFocus = false) {
+    if (editingItemId) return;
+    const focusedEl = keepFocus ? document.activeElement : null;
+    const formattedDate = formatReleaseDate(document.getElementById('inDate').value);
+    const formattedSize = formatSizeWithMm(document.getElementById('inSize').value);
+    const rawPrice = document.getElementById('inPrice').value.replace(/[^\d]/g, '');
+
+    const newId = 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    state.items.push({
+      id: newId,
+      nameKo: document.getElementById('inNameKo').value.trim(),
+      nameJp: document.getElementById('inNameJp').value.trim(),
+      characters: [...draftCharacters],
+      types: [...draftTypes],
+      country: draftCountry,
+      groupId: document.getElementById('inGroup').value || '',
+      lineupIds: [...draftLineupIds],
+      specialType: draftSpecialType,
+      price: rawPrice,
+      size: formattedSize,
+      releaseDate: formattedDate,
+      images: [...draftImages],
+      imageTransforms: JSON.parse(JSON.stringify(draftImageTransforms)),
+      relatedIds: [...draftRelatedIds],
+      createdAt: Date.now()
+    });
+    syncBidirectionalLinks(newId, draftRelatedIds);
+    saveState();
+    openNewForm(keepFocus);
+    renderAll();
+    if (focusedEl && !focusedEl.disabled) focusedEl.focus();
+  }
+
+  function syncBidirectionalLinks(itemId, relatedIds) {
+    state.items.forEach(it => {
+      if (it.id === itemId) return;
+      const set = new Set(it.relatedIds || []);
+      if (relatedIds.includes(it.id)) set.add(itemId);
+      else set.delete(itemId);
+      it.relatedIds = Array.from(set);
+    });
+  }
+
+  function openInlineCropForIndex(idx) {
+    const clickedSrc = draftImages[idx];
+    if (!clickedSrc) return;
+    const checkedIndices = Array.from(draftSelectedImgIndices).sort((a, b) => a - b);
+    if (checkedIndices.length > 1) {
+      const ordered = checkedIndices.includes(idx) ? [idx, ...checkedIndices.filter(i => i !== idx)] : checkedIndices;
+      cropTargetSrcs = ordered.map(i => draftImages[i]).filter(Boolean);
+    } else {
+      cropTargetSrcs = [clickedSrc];
+    }
+    const baseSrc = cropTargetSrcs[0];
+    const existing = draftImageTransforms[baseSrc] || { scale: 1, x: 0, y: 0 };
+    cropState = { scale: existing.scale ?? 1, x: existing.x ?? 0, y: existing.y ?? 0 };
+    document.getElementById('cropBoxTitle').textContent = cropTargetSrcs.length > 1
+      ? `사진 크기 · 위치 조절 (${cropTargetSrcs.length}장 일괄 적용)`
+      : '사진 크기 · 위치 조절';
+    document.getElementById('cropPreviewImg').src = resolveImgSrc(baseSrc);
+    document.getElementById('cropZoomRange').value = cropState.scale;
+    updateCropPreview();
+    document.getElementById('inlineCropBox').classList.add('open');
+  }
+
+  function closeInlineCrop() {
+    cropTargetSrcs = [];
+    document.getElementById('inlineCropBox').classList.remove('open');
+  }
+
+  function updateCropPreview() {
+    document.getElementById('cropPreviewImg').style.transform =
+      `translate(${cropState.x}px, ${cropState.y}px) scale(${cropState.scale})`;
+    document.getElementById('cropScaleDisplay').textContent = `${Math.round(cropState.scale * 100)}%`;
+  }
+
+  document.getElementById('cropZoomRange').addEventListener('input', (e) => {
+    cropState.scale = Number(e.target.value);
+    updateCropPreview();
+  });
+
+  document.getElementById('cropStage').addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.08 : -0.08;
+    cropState.scale = Math.max(0.4, Math.min(2.5, Number((cropState.scale + delta).toFixed(2))));
+    document.getElementById('cropZoomRange').value = cropState.scale;
+    updateCropPreview();
+  });
+
+  (() => {
+    const stage = document.getElementById('cropStage');
+    let pan = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    stage.addEventListener('mousedown', (e) => {
+      pan = true; sx = e.clientX; sy = e.clientY; ox = cropState.x; oy = cropState.y;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!pan) return;
+      cropState.x = ox + (e.clientX - sx);
+      cropState.y = oy + (e.clientY - sy);
+      updateCropPreview();
+    });
+    window.addEventListener('mouseup', () => { pan = false; });
+  })();
+
+  document.getElementById('btnCropReset').addEventListener('click', () => {
+    cropState = { scale: 1, x: 0, y: 0 };
+    document.getElementById('cropZoomRange').value = 1;
+    updateCropPreview();
+  });
+  document.getElementById('btnCloseInlineCrop').addEventListener('click', closeInlineCrop);
+  document.getElementById('btnCropApply').addEventListener('click', () => {
+    if (cropTargetSrcs.length > 0) {
+      cropTargetSrcs.forEach(src => { draftImageTransforms[src] = { ...cropState }; });
+      renderDraftImages();
+      autoSyncEditingItem(false);
+    }
+    closeInlineCrop();
+  });
+
+  function openDetail(id, imgIdx = 0) {
+    const it = state.items.find(x => x.id === id);
+    if (!it) return;
+    detailItemId = id;
+    detailImgIndex = imgIdx;
+    const grp = state.groups.find(g => g.id === it.groupId);
+    const imgs = it.images || [];
+    const itemChars = normalizeItemCharacters(it);
+    const itemTypes = normalizeItemTypes(it);
+    const countryCode = normalizeSingleCountry(it);
+    const curImg = imgs[detailImgIndex];
+    const detailStyle = curImg ? getImgStyleAttr(it.imageTransforms, curImg, true) : '';
+
+    document.getElementById('detailTitle').textContent = it.nameKo || it.nameJp || '상세 정보';
+    document.getElementById('detailImgBox').innerHTML = curImg
+      ? `<img id="detailMainImg" ${detailStyle} alt="">`
+      : '<span>이미지 없음</span>';
+    if (curImg) bindImgElement(document.getElementById('detailMainImg'), curImg);
+
+    document.getElementById('detailNumBtns').innerHTML = imgs.length > 1
+      ? imgs.map((_, i) => `<button type="button" class="${i === detailImgIndex ? 'active' : ''}" data-dimg="${i}">${i + 1}</button>`).join('')
+      : '';
+
+    const relatedItems = (it.relatedIds || []).map(rid => state.items.find(x => x.id === rid)).filter(Boolean);
+    const lineupItems = (it.lineupIds || []).map(lid => state.lineups.find(l => l.id === lid)).filter(Boolean);
+
+    document.getElementById('detailInfo').innerHTML = `
+      <div class="detail-row"><span>한국어명</span><strong>${esc(it.nameKo || '')}</strong></div>
+      <div class="detail-row"><span>일본어명</span><strong>${esc(it.nameJp || '')}</strong></div>
+      <div class="detail-row"><span>그룹</span><strong>${esc(grp ? grp.name : '그룹 없음')}</strong></div>
+      <div class="detail-row"><span>캐릭터</span><strong>${esc(itemChars.length ? itemChars.join(', ') : '')}</strong></div>
+      <div class="detail-row"><span>유형</span><strong>${esc(itemTypes.length ? itemTypes.join(', ') : '')}</strong></div>
+      <div class="detail-row"><span>국가</span><strong>${esc(countryCode)}</strong></div>
+      <div class="detail-row"><span>가격</span><strong>${esc(formatPriceDisplay(it) || '')}</strong></div>
+      <div class="detail-row"><span>크기</span><strong>${esc(it.size || '')}</strong></div>
+      <div class="detail-row"><span>발매일</span><strong>${esc(it.releaseDate || '')}</strong></div>
+      ${lineupItems.length ? `
+        <div style="margin-top:6px;">
+          <div style="font-size:12px;color:var(--sub);margin-bottom:4px;">라인업</div>
+          <div class="related-grid">
+            ${lineupItems.map(lu => `
+              <div class="related-item" data-view-lineup="${esc(lu.image)}">
+                <img src="${esc(resolveImgSrc(lu.image))}" alt="">
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+      ${relatedItems.length ? `
+        <div style="margin-top:6px;">
+          <div style="font-size:12px;color:var(--sub);margin-bottom:4px;">관련 상품</div>
+          <div class="related-grid">
+            ${relatedItems.map(r => {
+              const label = r.nameKo || r.nameJp || normalizeItemCharacters(r).join(', ');
+              return `
+                <div class="related-item" data-jump-id="${esc(r.id)}">
+                  ${r.images && r.images[0] ? `<img src="${esc(resolveImgSrc(r.images[0]))}" alt="">` : '<div style="width:72px;height:72px;background:var(--surface);border-radius:6px;"></div>'}
+                  <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(label || '')}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+    `;
+    document.getElementById('detailModal').classList.add('open');
+  }
+
+  function renderManager() {
+    const addArea = document.getElementById('mgrAddArea');
+    const listArea = document.getElementById('mgrList');
+
+    if (mgrTab === 'lineups') {
+      addArea.innerHTML = `
+        <button type="button" id="btnPickLineupImgs" class="primary">+ 라인업 사진 등록 (여러 장 가능)</button>
+        <input type="file" id="mgrLineupInput" accept="image/*" multiple hidden>
+      `;
+      document.getElementById('btnPickLineupImgs').addEventListener('click', () => document.getElementById('mgrLineupInput').click());
+      document.getElementById('mgrLineupInput').addEventListener('change', (e) => {
+        const files = Array.from(e.target.files).filter(f => f.type.startsWith('image/'));
+        if (!files.length) return;
+        files.forEach((f, idx) => {
+          state.lineups.push({
+            id: 'lu_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+            image: registerLocalFile(f)
+          });
+        });
+        saveState();
+        renderManager();
+        renderLineupPickerBox();
+      });
+      listArea.innerHTML = state.lineups.map((lu, idx) => `
+        <div class="mgr-item" data-mgr-idx="${idx}">
+          <img class="mgr-group-thumb" data-raw-src="${esc(lu.image)}" alt="">
+          <span style="flex:1;font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(String(lu.image).split('/').pop())}</span>
+          <button type="button" data-move-up="${idx}">↑</button>
+          <button type="button" data-move-dn="${idx}">↓</button>
+          <button type="button" class="danger" data-del-mgr="${idx}">삭제</button>
+        </div>
+      `).join('');
+      hydrateImagesInContainer(listArea);
+      return;
+    }
+
+    if (mgrTab === 'groups') {
+      addArea.innerHTML = `
+        <input type="text" id="newGroupName" placeholder="새 그룹 이름" style="flex:1;min-width:130px;">
+        <input type="text" id="newGroupDate" placeholder="날짜 (예: 260315)" style="width:130px;">
+        <button type="button" id="btnPickNewGroupImg">대표 사진</button>
+        <input type="file" id="newGroupImgInput" accept="image/*" hidden>
+        <button type="button" id="btnAddMgrItem" class="primary">추가 (Enter)</button>
+      `;
+      let pendingGroupImg = '';
+      document.getElementById('btnPickNewGroupImg').addEventListener('click', () => document.getElementById('newGroupImgInput').click());
+      document.getElementById('newGroupImgInput').addEventListener('change', (e) => {
+        if (e.target.files[0]) {
+          pendingGroupImg = registerLocalFile(e.target.files[0]);
+          document.getElementById('btnPickNewGroupImg').textContent = '사진 선택됨';
+        }
+      });
+      const addGroupFn = () => {
+        const activeId = document.activeElement?.id;
+        const name = document.getElementById('newGroupName').value.trim();
+        if (!name) return;
+        const date = formatReleaseDate(document.getElementById('newGroupDate').value);
+        state.groups.push({ id: 'grp_' + Date.now(), name, date, image: pendingGroupImg });
+        saveState();
+        renderManager();
+        renderAll();
+        const nextFocus = document.getElementById(activeId || 'newGroupName');
+        if (nextFocus) nextFocus.focus();
+      };
+      document.getElementById('btnAddMgrItem').addEventListener('click', addGroupFn);
+      addArea.querySelectorAll('input[type="text"]').forEach(inp => {
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') addGroupFn(); });
+      });
+      listArea.innerHTML = state.groups.map((g, idx) => `
+        <div class="mgr-item" data-mgr-idx="${idx}">
+          ${g.image ? `<img class="mgr-group-thumb" data-raw-src="${esc(g.image)}" alt="">` : '<div class="mgr-group-thumb"></div>'}
+          <input type="text" class="mgr-g-name" value="${esc(g.name)}">
+          <input type="text" class="mgr-g-date" value="${esc(g.date || '')}" placeholder="날짜" style="max-width:130px;">
+          <button type="button" data-g-img="${idx}">사진</button>
+          <button type="button" data-move-up="${idx}">↑</button>
+          <button type="button" data-move-dn="${idx}">↓</button>
+          <button type="button" class="danger" data-del-mgr="${idx}">삭제</button>
+        </div>
+      `).join('');
+      hydrateImagesInContainer(listArea);
+      return;
+    }
+
+    const label = mgrTab === 'characters'
+      ? '새 캐릭터 이름'
+      : (mgrTab === 'types' ? '새 유형 이름' : '새 구분 이름 (예: 특전, 예약상품)');
+    addArea.innerHTML = `
+      <input type="text" id="newCatName" placeholder="${label}" style="flex:1;">
+      <button type="button" id="btnAddMgrItem" class="primary">추가 (Enter)</button>
+    `;
+    const addCatFn = () => {
+      const val = document.getElementById('newCatName').value.trim();
+      if (!val || state[mgrTab].includes(val)) return;
+      state[mgrTab].push(val);
+      saveState();
+      renderManager();
+      renderAll();
+      const inp = document.getElementById('newCatName');
+      if (inp) inp.focus();
+    };
+    document.getElementById('btnAddMgrItem').addEventListener('click', addCatFn);
+    document.getElementById('newCatName').addEventListener('keydown', e => { if (e.key === 'Enter') addCatFn(); });
+
+    listArea.innerHTML = state[mgrTab].map((val, idx) => `
+      <div class="mgr-item" data-mgr-idx="${idx}">
+        <input type="text" class="mgr-cat-input" value="${esc(val)}">
+        <button type="button" data-move-up="${idx}">↑</button>
+        <button type="button" data-move-dn="${idx}">↓</button>
+        <button type="button" class="danger" data-del-mgr="${idx}">삭제</button>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('mgrList').addEventListener('change', (e) => {
+    const row = e.target.closest('.mgr-item');
+    if (!row) return;
+    const idx = Number(row.dataset.mgrIdx);
+    if (mgrTab === 'groups') {
+      const g = state.groups[idx];
+      if (!g) return;
+      if (e.target.classList.contains('mgr-g-name')) g.name = e.target.value.trim() || g.name;
+      if (e.target.classList.contains('mgr-g-date')) {
+        g.date = formatReleaseDate(e.target.value);
+        e.target.value = g.date;
+      }
+    } else if (e.target.classList.contains('mgr-cat-input')) {
+      const oldVal = state[mgrTab][idx];
+      const newVal = e.target.value.trim();
+      if (newVal && newVal !== oldVal) {
+        state[mgrTab][idx] = newVal;
+        if (mgrTab === 'characters') {
+          state.items.forEach(it => { it.characters = normalizeItemCharacters(it).map(c => c === oldVal ? newVal : c); });
+        } else if (mgrTab === 'types') {
+          state.items.forEach(it => { it.types = normalizeItemTypes(it).map(t => t === oldVal ? newVal : t); });
+        } else if (mgrTab === 'specialTypes') {
+          state.items.forEach(it => { if (it.specialType === oldVal) it.specialType = newVal; });
+          if (draftSpecialType === oldVal) draftSpecialType = newVal;
+        }
+      }
+    }
+    saveState();
+    renderAll();
+  });
+
+  document.getElementById('mgrList').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+      e.target.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+
+  document.getElementById('mgrList').addEventListener('click', (e) => {
+    const up = e.target.dataset.moveUp;
+    const dn = e.target.dataset.moveDn;
+    const del = e.target.dataset.delMgr;
+    const gImg = e.target.dataset.gImg;
+    const arr = state[mgrTab];
+
+    if (up !== undefined) {
+      const i = Number(up);
+      if (i > 0) { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; saveState(); renderManager(); renderAll(); }
+    } else if (dn !== undefined) {
+      const i = Number(dn);
+      if (i < arr.length - 1) { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; saveState(); renderManager(); renderAll(); }
+    } else if (del !== undefined) {
+      const i = Number(del);
+      if (mgrTab === 'groups') {
+        const removedId = arr[i].id;
+        state.items.forEach(it => { if (it.groupId === removedId) it.groupId = ''; });
+      } else if (mgrTab === 'lineups') {
+        const removedLuId = arr[i].id;
+        state.items.forEach(it => { it.lineupIds = (it.lineupIds || []).filter(id => id !== removedLuId); });
+        draftLineupIds = draftLineupIds.filter(id => id !== removedLuId);
+      } else if (mgrTab === 'specialTypes') {
+        const removedSp = arr[i];
+        state.items.forEach(it => { if (it.specialType === removedSp) it.specialType = ''; });
+        if (draftSpecialType === removedSp) draftSpecialType = '';
+      }
+      arr.splice(i, 1);
+      saveState();
+      renderManager();
+      renderAll();
+    } else if (gImg !== undefined) {
+      const i = Number(gImg);
+      const picker = document.createElement('input');
+      picker.type = 'file';
+      picker.accept = 'image/*';
+      picker.onchange = () => {
+        if (picker.files[0]) {
+          state.groups[i].image = registerLocalFile(picker.files[0]);
+          saveState();
+          renderManager();
+          renderAll();
+        }
+      };
+      picker.click();
+    }
+  });
+
+  document.getElementById('tabAll').addEventListener('click', () => {
+    viewMode = 'all'; openedGroupId = null; renderedLimit = INITIAL_VISIBLE;
+    document.getElementById('tabAll').classList.add('active');
+    document.getElementById('tabGroup').classList.remove('active');
+    renderGrid();
+  });
+
+  document.getElementById('tabGroup').addEventListener('click', () => {
+    viewMode = 'group'; openedGroupId = null; renderedLimit = INITIAL_VISIBLE;
+    document.getElementById('tabGroup').classList.add('active');
+    document.getElementById('tabAll').classList.remove('active');
+    renderGrid();
+  });
+
+  document.getElementById('btnBackGroups').addEventListener('click', () => {
+    openedGroupId = null; renderedLimit = INITIAL_VISIBLE; renderGrid();
+  });
+
+  document.getElementById('searchInput').addEventListener('input', (e) => {
+    searchQuery = e.target.value; renderedLimit = INITIAL_VISIBLE; renderGrid();
+  });
+
+  document.getElementById('sortSelect').addEventListener('change', (e) => {
+    sortMode = e.target.value; renderedLimit = INITIAL_VISIBLE; renderGrid();
+  });
+
+  document.getElementById('charFilterRow').addEventListener('click', (e) => {
+    if (e.target.dataset.char) {
+      filterChar = e.target.dataset.char; renderedLimit = INITIAL_VISIBLE; renderFilters(); renderGrid();
+    }
+  });
+
+  document.getElementById('typeFilterRow').addEventListener('click', (e) => {
+    if (e.target.dataset.type) {
+      filterType = e.target.dataset.type; renderedLimit = INITIAL_VISIBLE; renderFilters(); renderGrid();
+    }
+  });
+
+  document.querySelectorAll('.toggle-row input[type="checkbox"]').forEach(chk => {
+    chk.addEventListener('change', () => { visibleFields[chk.dataset.vis] = chk.checked; renderGrid(); });
+  });
+
+  document.getElementById('inCharBox').addEventListener('click', (e) => {
+    const c = e.target.dataset.draftChar;
+    if (!c) return;
+    draftCharacters = draftCharacters.includes(c) ? draftCharacters.filter(x => x !== c) : [...draftCharacters, c];
+    renderMultiChipBoxes(); autoSyncEditingItem(false);
+  });
+
+  document.getElementById('batchCharBox').addEventListener('click', (e) => {
+    const c = e.target.dataset.batchChar;
+    if (!c) return;
+    batchSelectedChars = batchSelectedChars.includes(c) ? batchSelectedChars.filter(x => x !== c) : [...batchSelectedChars, c];
+    renderMultiChipBoxes(); autoSyncBatchItems(false);
+  });
+
+  document.getElementById('inTypeBox').addEventListener('click', (e) => {
+    const t = e.target.dataset.draftType;
+    if (!t) return;
+    draftTypes = draftTypes.includes(t) ? draftTypes.filter(x => x !== t) : [...draftTypes, t];
+    renderMultiChipBoxes(); autoSyncEditingItem(false);
+  });
+
+  document.getElementById('batchTypeBox').addEventListener('click', (e) => {
+    const t = e.target.dataset.batchType;
+    if (!t) return;
+    batchSelectedTypes = batchSelectedTypes.includes(t) ? batchSelectedTypes.filter(x => x !== t) : [...batchSelectedTypes, t];
+    renderMultiChipBoxes(); autoSyncBatchItems(false);
+  });
+
+  document.getElementById('inCountryBox').addEventListener('click', (e) => {
+    const co = e.target.dataset.draftCountry;
+    if (!co) return;
+    draftCountry = co; renderMultiChipBoxes(); autoSyncEditingItem(false);
+  });
+
+  document.getElementById('batchCountryBox').addEventListener('click', (e) => {
+    const co = e.target.dataset.batchCountry;
+    if (!co) return;
+    batchCountry = (batchCountry === co) ? '' : co;
+    renderMultiChipBoxes(); autoSyncBatchItems(false);
+  });
+
+  document.getElementById('inLineupPickerBox').addEventListener('click', (e) => {
+    const card = e.target.closest('[data-pick-lineup]');
+    if (!card) return;
+    const lid = card.dataset.pickLineup;
+    draftLineupIds = draftLineupIds.includes(lid) ? draftLineupIds.filter(x => x !== lid) : [...draftLineupIds, lid];
+    renderLineupPickerBox(); autoSyncEditingItem(false);
+  });
+
+  document.getElementById('inSpecialTypeBox').addEventListener('click', (e) => {
+    const sp = e.target.dataset.special;
+    if (!sp) return;
+    draftSpecialType = (draftSpecialType === sp) ? '' : sp;
+    renderSpecialTypeBox(); autoSyncEditingItem(false);
+  });
+
+  ['inNameKo', 'inNameJp', 'inPrice', 'inSize', 'inDate'].forEach(fieldId => {
+    const el = document.getElementById(fieldId);
+    el.addEventListener('input', () => autoSyncEditingItem(false));
+    el.addEventListener('blur', () => {
+      if (fieldId === 'inDate' || fieldId === 'inSize') autoSyncEditingItem(true);
+    });
+  });
+
+  document.getElementById('inGroup').addEventListener('change', () => autoSyncEditingItem(false));
+
+  ['batchNameKo', 'batchNameJp', 'batchPrice', 'batchSize', 'batchDate'].forEach(fieldId => {
+    const el = document.getElementById(fieldId);
+    el.addEventListener('input', () => autoSyncBatchItems(false));
+    el.addEventListener('blur', () => {
+      if (fieldId === 'batchDate' || fieldId === 'batchSize') autoSyncBatchItems(true);
+    });
+  });
+
+  ['batchGroup', 'batchSpecial'].forEach(selId => {
+    document.getElementById(selId).addEventListener('change', () => autoSyncBatchItems(false));
+  });
+
+  function updateSelectedCount() {
+    document.getElementById('selectedCount').textContent = `${selectedIds.size}개 선택됨`;
+  }
+
+  function handleCardClickSelection(id, e) {
+    const visibleList = getFilteredItems();
+    const isShift = e.shiftKey;
+    const isCtrl = e.ctrlKey || e.metaKey;
+    if (isShift && lastClickedItemId && visibleList.some(x => x.id === lastClickedItemId)) {
+      const startIdx = visibleList.findIndex(x => x.id === lastClickedItemId);
+      const endIdx = visibleList.findIndex(x => x.id === id);
+      if (startIdx !== -1 && endIdx !== -1) {
+        if (!isCtrl) selectedIds.clear();
+        const [minI, maxI] = [Math.min(startIdx, endIdx), Math.max(startIdx, endIdx)];
+        for (let i = minI; i <= maxI; i++) selectedIds.add(visibleList[i].id);
+      }
+    } else if (isCtrl) {
+      if (selectedIds.has(id)) selectedIds.delete(id);
+      else selectedIds.add(id);
+      lastClickedItemId = id;
+    } else {
+      selectedIds.clear();
+      selectedIds.add(id);
+      lastClickedItemId = id;
+    }
+  }
+
+  function handleCheckboxToggle(id, shiftKey, checked) {
+    const visibleList = getFilteredItems();
+    if (shiftKey && lastClickedItemId && visibleList.some(x => x.id === lastClickedItemId)) {
+      const startIdx = visibleList.findIndex(x => x.id === lastClickedItemId);
+      const endIdx = visibleList.findIndex(x => x.id === id);
+      if (startIdx !== -1 && endIdx !== -1) {
+        const [minI, maxI] = [Math.min(startIdx, endIdx), Math.max(startIdx, endIdx)];
+        for (let i = minI; i <= maxI; i++) {
+          if (checked) selectedIds.add(visibleList[i].id);
+          else selectedIds.delete(visibleList[i].id);
+        }
+      }
+    } else {
+      if (checked) selectedIds.add(id);
+      else selectedIds.delete(id);
+    }
+    lastClickedItemId = id;
+  }
+
+  document.getElementById('chkSelectAll').addEventListener('change', (e) => {
+    const items = getFilteredItems();
+    if (e.target.checked) items.forEach(it => selectedIds.add(it.id));
+    else items.forEach(it => selectedIds.delete(it.id));
+    syncSelectionModeWithEditor();
+    syncCardSelectionVisuals();
+  });
+
+  document.getElementById('btnBatchDelete').addEventListener('click', () => {
+    if (selectedIds.size === 0) return;
+    const idsToDelete = new Set(selectedIds);
+    state.items = state.items.filter(it => !idsToDelete.has(it.id));
+    if (editingItemId && idsToDelete.has(editingItemId)) openNewForm(false);
+    selectedIds.clear();
+    lastClickedItemId = null;
+    document.getElementById('chkSelectAll').checked = false;
+    if (isBatchMode) exitBatchModeAndReset();
+    saveState();
+    renderAll();
+  });
+
+  document.getElementById('btnCancelBatch').addEventListener('click', () => exitBatchModeAndReset());
+  document.getElementById('btnApplyBatch').addEventListener('click', () => {
+    autoSyncBatchItems(true);
+    exitBatchModeAndReset();
+  });
+  document.getElementById('batchEditorBody').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+      e.preventDefault(); autoSyncBatchItems(true); exitBatchModeAndReset();
+    }
+  });
+
+  function bindGridEvents(containerEl) {
+    containerEl.addEventListener('click', (e) => {
+      const checkId = e.target.dataset.checkId;
+      if (checkId) {
+        e.stopPropagation();
+        handleCheckboxToggle(checkId, e.shiftKey, e.target.checked);
+        syncSelectionModeWithEditor(); syncCardSelectionVisuals(); return;
+      }
+      const viewId = e.target.dataset.viewId;
+      if (viewId) { e.stopPropagation(); openDetail(viewId, 0); return; }
+      const itemCard = e.target.closest('.item-card');
+      if (itemCard) {
+        handleCardClickSelection(itemCard.dataset.id, e);
+        syncSelectionModeWithEditor(); syncCardSelectionVisuals();
+      }
+    });
+
+    containerEl.addEventListener('dblclick', (e) => {
+      const groupCard = e.target.closest('.group-card');
+      if (groupCard) { openedGroupId = groupCard.dataset.groupId; renderedLimit = INITIAL_VISIBLE; renderGrid(); }
+    });
+
+    containerEl.addEventListener('dragstart', (e) => {
+      const card = e.target.closest('.item-card');
+      if (!card) return;
+      dragSrcId = card.dataset.id; e.dataTransfer.effectAllowed = 'move';
+    });
+
+    containerEl.addEventListener('dragover', (e) => {
+      const targetCard = e.target.closest('.item-card, .group-card');
+      if (targetCard && dragSrcId) { e.preventDefault(); targetCard.classList.add('drag-over'); }
+    });
+
+    containerEl.addEventListener('dragleave', (e) => {
+      const targetCard = e.target.closest('.item-card, .group-card');
+      if (targetCard) targetCard.classList.remove('drag-over');
+    });
+
+    containerEl.addEventListener('drop', (e) => {
+      const targetItem = e.target.closest('.item-card');
+      const targetGroup = e.target.closest('.group-card');
+      document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+      if (!dragSrcId) return;
+
+      if (targetGroup) {
+        e.preventDefault();
+        const item = state.items.find(x => x.id === dragSrcId);
+        if (item) { item.groupId = targetGroup.dataset.groupId; saveState(); renderGrid(); }
+      } else if (targetItem && targetItem.dataset.id !== dragSrcId) {
+        e.preventDefault();
+        const fromIdx = state.items.findIndex(x => x.id === dragSrcId);
+        const toIdx = state.items.findIndex(x => x.id === targetItem.dataset.id);
+        if (fromIdx !== -1 && toIdx !== -1) {
+          const [moved] = state.items.splice(fromIdx, 1);
+          state.items.splice(toIdx, 0, moved);
+          sortMode = 'custom'; document.getElementById('sortSelect').value = 'custom';
+          saveState(); renderGrid();
+        }
+      }
+      dragSrcId = null;
+    });
+  }
+
+  bindGridEvents(document.getElementById('gridContainer'));
+  bindGridEvents(document.getElementById('ungroupedGrid'));
+
+  document.getElementById('btnCloseRightEditor').addEventListener('click', () => {
+    if (isBatchMode) exitBatchModeAndReset();
+    setEditorOpen(false);
+  });
+  document.getElementById('btnReopenEditor').addEventListener('click', () => { setEditorOpen(true); openNewForm(false); });
+  document.getElementById('btnResetForm').addEventListener('click', () => {
+    selectedIds.clear(); lastClickedItemId = null; openNewForm(false); syncCardSelectionVisuals();
+  });
+
+  const dropZone = document.getElementById('imgDropZone');
+  const itemImgInput = document.getElementById('itemImgInput');
+  dropZone.addEventListener('click', () => itemImgInput.click());
+  itemImgInput.addEventListener('change', (e) => { handleItemFiles(e.target.files); itemImgInput.value = ''; });
+  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault(); dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files) handleItemFiles(e.dataTransfer.files);
+  });
+
+  document.getElementById('editorImgList').addEventListener('change', (e) => {
+    if (e.target.dataset.imgSel !== undefined) {
+      const idx = Number(e.target.dataset.imgSel);
+      if (e.target.checked) draftSelectedImgIndices.add(idx);
+      else draftSelectedImgIndices.delete(idx);
+    }
+  });
+
+  document.getElementById('editorImgList').addEventListener('click', (e) => {
+    if (e.target.dataset.rmImg !== undefined) {
+      const idx = Number(e.target.dataset.rmImg);
+      const removedSrc = draftImages[idx];
+      delete draftImageTransforms[removedSrc];
+      draftImages.splice(idx, 1);
+      draftSelectedImgIndices.clear();
+      closeInlineCrop(); renderDraftImages(); autoSyncEditingItem(false);
+    } else if (e.target.dataset.cropIdx !== undefined) {
+      openInlineCropForIndex(Number(e.target.dataset.cropIdx));
+    }
+  });
+
+  document.getElementById('relatedSearchInput').addEventListener('input', (e) => {
+    relatedSearchQuery = e.target.value; renderRelatedPickerList();
+  });
+
+  document.getElementById('relatedPickerList').addEventListener('change', (e) => {
+    const rid = e.target.dataset.relPick;
+    if (!rid) return;
+    if (e.target.checked) relatedPickerCheckedIds.add(rid);
+    else relatedPickerCheckedIds.delete(rid);
+  });
+
+  document.getElementById('btnAddRelated').addEventListener('click', () => {
+    if (relatedPickerCheckedIds.size === 0) return;
+    relatedPickerCheckedIds.forEach(rid => {
+      if (!draftRelatedIds.includes(rid)) draftRelatedIds.push(rid);
+    });
+    relatedPickerCheckedIds.clear();
+    renderRelatedPickerList(); renderLinkedList(); autoSyncEditingItem(false);
+  });
+
+  document.getElementById('linkedList').addEventListener('click', (e) => {
+    if (e.target.dataset.rmRel) {
+      e.stopPropagation();
+      draftRelatedIds = draftRelatedIds.filter(id => id !== e.target.dataset.rmRel);
+      renderRelatedPickerList(); renderLinkedList(); autoSyncEditingItem(false);
+      return;
+    }
+    const card = e.target.closest('[data-open-rel]');
+    if (card) openDetail(card.dataset.openRel, 0);
+  });
+
+  document.getElementById('btnSaveItem').addEventListener('click', () => createNewItemFromForm(false));
+  document.getElementById('editorFormBody').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.id !== 'relatedSearchInput') {
+      e.preventDefault();
+      if (!editingItemId) createNewItemFromForm(true);
+      else autoSyncEditingItem(true);
+    }
+  });
+
+  document.getElementById('btnDeleteItem').addEventListener('click', () => {
+    if (!editingItemId) return;
+    state.items = state.items.filter(x => x.id !== editingItemId);
+    selectedIds.delete(editingItemId);
+    saveState(); openNewForm(false); renderAll();
+  });
+
+  (() => {
+    const box = document.getElementById('floatingBatchBar');
+    const handle = document.getElementById('batchDragHandle');
+    let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+    handle.addEventListener('mousedown', (e) => {
+      dragging = true;
+      const rect = box.getBoundingClientRect();
+      startX = e.clientX; startY = e.clientY; origLeft = rect.left; origTop = rect.top;
+      box.style.bottom = 'auto'; box.style.left = origLeft + 'px'; box.style.top = origTop + 'px';
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const maxX = window.innerWidth - (document.body.classList.contains('editor-closed') ? 120 : 495);
+      box.style.left = Math.max(0, Math.min(maxX, origLeft + (e.clientX - startX))) + 'px';
+      box.style.top = Math.max(0, Math.min(window.innerHeight - 40, origTop + (e.clientY - startY))) + 'px';
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+  })();
+
+  document.getElementById('btnCloseDetail').addEventListener('click', () => document.getElementById('detailModal').classList.remove('open'));
+  document.getElementById('detailNumBtns').addEventListener('click', (e) => {
+    if (e.target.dataset.dimg !== undefined) openDetail(detailItemId, Number(e.target.dataset.dimg));
+  });
+  document.getElementById('detailInfo').addEventListener('click', (e) => {
+    const jump = e.target.closest('[data-jump-id]');
+    if (jump) { openDetail(jump.dataset.jumpId, 0); return; }
+    const lu = e.target.closest('[data-view-lineup]');
+    if (lu) {
+      document.getElementById('detailImgBox').innerHTML = `<img id="detailLineupImg" alt="">`;
+      bindImgElement(document.getElementById('detailLineupImg'), lu.dataset.viewLineup);
+    }
+  });
+  document.getElementById('btnPrevItem').addEventListener('click', () => {
+    const list = getFilteredItems();
+    const idx = list.findIndex(x => x.id === detailItemId);
+    if (idx > 0) openDetail(list[idx - 1].id, 0);
+  });
+  document.getElementById('btnNextItem').addEventListener('click', () => {
+    const list = getFilteredItems();
+    const idx = list.findIndex(x => x.id === detailItemId);
+    if (idx !== -1 && idx < list.length - 1) openDetail(list[idx + 1].id, 0);
+  });
+  document.getElementById('btnDetailToEdit').addEventListener('click', () => {
+    document.getElementById('detailModal').classList.remove('open');
+    loadItemToEditor(detailItemId);
+  });
+
+  document.getElementById('btnOpenMgr').addEventListener('click', () => {
+    document.getElementById('mgrModal').classList.add('open');
+    renderManager();
+  });
+  document.getElementById('btnCloseMgr').addEventListener('click', () => document.getElementById('mgrModal').classList.remove('open'));
+  document.querySelectorAll('[data-mgr-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-mgr-tab]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mgrTab = btn.dataset.mgrTab;
+      renderManager();
+    });
+  });
+
+  function updateFolderStatusLabel() {
+    const el = document.getElementById('folderStatus');
+    const allRefs = new Set();
+    state.items.forEach(it => (it.images || []).forEach(img => {
+      const base = extractBasenameLower(img);
+      if (base) allRefs.add(base);
+    }));
+    state.groups.forEach(g => {
+      const base = extractBasenameLower(g.image);
+      if (base) allRefs.add(base);
+    });
+    state.lineups.forEach(lu => {
+      const base = extractBasenameLower(lu.image);
+      if (base) allRefs.add(base);
+    });
+
+    if (allRefs.size === 0) {
+      el.textContent = blobByBasename.size > 0 ? `누적 사진 ${blobByBasename.size}장 연결됨` : '';
+      return;
+    }
+    let matched = 0;
+    allRefs.forEach(base => {
+      if (blobByBasename.has(base) || base64ByBasename.has(base)) matched++;
+    });
+    el.textContent = `${matched}/${allRefs.size}장 연결됨 (누적 ${blobByBasename.size}장)`;
+  }
+
+  document.getElementById('btnFolder').addEventListener('click', () => {
+    document.getElementById('folderInput').value = '';
+    document.getElementById('folderInput').click();
+  });
+
+  // 기존 연결된 사진을 지우지 않고 새 폴더 사진을 누적 추가
+  document.getElementById('folderInput').addEventListener('change', (e) => {
+    Array.from(e.target.files).forEach(f => {
+      if (!f.name || !f.type.startsWith('image/')) return;
+      const base = f.name.toLowerCase();
+      const prevUrl = blobByBasename.get(base);
+      if (prevUrl) URL.revokeObjectURL(prevUrl);
+      const url = URL.createObjectURL(f);
+      blobByBasename.set(base, url);
+      fileByBasename.set(base, f);
+    });
+
+    updateFolderStatusLabel();
+    renderAll();
+    hydrateImagesInContainer(document);
+  });
+
+  function forceCleanPathOnly(src) {
+    if (!src) return '';
+    const str = String(src);
+    if (str.startsWith('data:image/')) return convertDataUrlToCleanPath(str);
+    return normalizeRelativePath(str);
+  }
+
+  function fileToDataUrl(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function resolveEmbedSrc(src) {
+    if (!src) return '';
+    const str = String(src);
+    if (str.startsWith('data:image/')) return str;
+    const base = extractBasenameLower(str);
+    if (base && base64ByBasename.has(base)) return base64ByBasename.get(base);
+    if (base && fileByBasename.has(base)) {
+      const dataUrl = await fileToDataUrl(fileByBasename.get(base));
+      if (dataUrl) {
+        base64ByBasename.set(base, dataUrl);
+        return dataUrl;
+      }
+    }
+    return str;
+  }
+
+  function triggerDownload(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
+  document.getElementById('btnExportJson').addEventListener('click', async () => {
+    const mode = document.getElementById('exportModeSelect').value;
+
+    if (mode === 'path') {
+      const exportObj = {
+        characters: [...state.characters],
+        types: [...state.types],
+        specialTypes: [...state.specialTypes],
+        groups: state.groups.map(g => ({ ...g, image: forceCleanPathOnly(g.image) })),
+        lineups: state.lineups.map(lu => ({ ...lu, image: forceCleanPathOnly(lu.image) })),
+        items: state.items.map(it => {
+          const nextTransforms = {};
+          Object.entries(it.imageTransforms || {}).forEach(([k, v]) => {
+            nextTransforms[forceCleanPathOnly(k)] = v;
+          });
+          return {
+            ...it,
+            images: (it.images || []).map(forceCleanPathOnly),
+            imageTransforms: nextTransforms
+          };
+        })
+      };
+      triggerDownload(new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' }), 'goods_archive.json');
+      return;
+    }
+
+    const groups = await Promise.all(state.groups.map(async g => ({ ...g, image: await resolveEmbedSrc(g.image) })));
+    const lineups = await Promise.all(state.lineups.map(async lu => ({ ...lu, image: await resolveEmbedSrc(lu.image) })));
+    const items = await Promise.all(state.items.map(async it => {
+      const nextTransforms = {};
+      for (const [k, v] of Object.entries(it.imageTransforms || {})) {
+        nextTransforms[await resolveEmbedSrc(k)] = v;
+      }
+      const imgs = await Promise.all((it.images || []).map(resolveEmbedSrc));
+      return { ...it, images: imgs, imageTransforms: nextTransforms };
+    }));
+
+    const exportObj = {
+      characters: [...state.characters],
+      types: [...state.types],
+      specialTypes: [...state.specialTypes],
+      groups,
+      lineups,
+      items
+    };
+    triggerDownload(new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' }), 'goods_archive.json');
+  });
+
+  document.getElementById('btnImportJson').addEventListener('click', () => {
+    document.getElementById('jsonInput').value = '';
+    document.getElementById('jsonInput').click();
+  });
+
+  document.getElementById('jsonInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (parsed && Array.isArray(parsed.items)) applyImportedData(parsed);
+      } catch (err) {}
+    };
+    reader.readAsText(file);
+  });
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  openNewForm(false);
+  renderAll();
+  updateFolderStatusLabel();
+  tryLoadExternalJson();
+})();
+</script>
+</body>
+</html>
